@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  backend-api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: nlp_scoring_engine
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=development
+      - MONGO_URI=mongodb://database:27017/resumes
+    depends_on:
+      - database
+    networks:
+      - ats_network
+    restart: unless-stopped
+
+  database:
+    image: mongo:6.0
+    container_name: core_datastore
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - ats_network
+    restart: unless-stopped
+
+  frontend-ui:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    container_name: recruiter_dashboard
+    ports:
+      - "8501:8501"
+    environment:
+      - API_URL=http://backend-api:5000
+    depends_on:
+      - backend-api
+    networks:
+      - ats_network
+
+networks:
+  ats_network:
+    driver: bridge
+
+volumes:
+  mongo_data:
